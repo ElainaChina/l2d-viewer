@@ -21,6 +21,8 @@
   // 显示器用的两个旋钮：渲染分辨率、抗锯齿。桌宠里固定 2 / 关。
   var RES = parseFloat(query.get('res') || '2'); if (!(RES > 0)) RES = 2;
   var AA = query.get('aa') === '1';
+  // native=1：一个模型像素就占一个屏幕物理像素，不做多余的放大（最清晰）
+  var NATIVE = query.get('native') === '1';
   if (!modelUrl) { fail('缺少模型路径'); return; }
 
   var app = null, model = null, t = 0, blinkWait = 2.0, blinkT = -1, sleeping = false, happyT = -1, busy = false;
@@ -39,6 +41,8 @@
     }
     // 高优先：撑满高度；太宽就按宽度收
     var s = Math.min(h / mh * 0.98, w / mw * 0.98);
+    // 清晰优先：放大倍数封顶在 1 模型像素 = 1 设备像素
+    if (NATIVE) s = Math.min(s, 1 / RES);
     if (!isFinite(s) || s <= 0) s = 1;
     model.scale.set(s);
     try { model.anchor.set(0.5, 1); } catch (_) { model.pivot.set(mw / 2, mh); }

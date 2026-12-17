@@ -98,6 +98,7 @@ public class MainActivity extends Activity implements Player.Listener {
         row.addView(button("抗锯齿", v -> toggleAA()));
         row.addView(button("贴图", v -> cycleTex()));
         row.addView(button("内联", v -> toggleInline()));
+        row.addView(button("清晰", v -> toggleNative()));
 
         hs.addView(row);
         wrap.addView(hs);
@@ -189,10 +190,25 @@ public class MainActivity extends Activity implements Player.Listener {
 
     private void cycleResolution() {
         float r = store.resolution();
-        float next = r == 2f ? 1.5f : (r == 1.5f ? 1f : 2f);
+        // 顺序：跟随屏幕 → 2x → 1.5x → 1x
+        float next = r <= 0 ? 2f : (r == 2f ? 1.5f : (r == 1.5f ? 1f : 0f));
         store.resolution(next);
-        toast("渲染分辨率 " + next + "x");
+        toast(next <= 0
+                ? "渲染分辨率 跟随屏幕（" + fmt(getResources().getDisplayMetrics().density) + "x）"
+                : "渲染分辨率 " + next + "x");
         player.reload();
+    }
+
+    private void toggleNative() {
+        boolean next = !store.nativePixels();
+        store.nativePixels(next);
+        toast(next ? "清晰优先：模型最多 1:1，不再放大" : "铺满优先：放大到填满屏幕");
+        L2dStore.Model m = store.active();
+        if (m != null) player.load(m);
+    }
+
+    private String fmt(float v) {
+        return String.format(java.util.Locale.US, "%.2f", v);
     }
 
     private void toggleAA() {

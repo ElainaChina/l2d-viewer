@@ -55,11 +55,16 @@ public class L2dStore {
     int maxTex() { return prefs.getInt("maxTex", 0); }
     void maxTex(int v) { prefs.edit().putInt("maxTex", v).apply(); }
 
-    float resolution() { return prefs.getFloat("res", 2f); }
+    /** 0 = 跟随屏幕（设备像素比），其余就是倍数。 */
+    float resolution() { return prefs.getFloat("res", 0f); }
     void resolution(float v) { prefs.edit().putFloat("res", v).apply(); }
 
     boolean antialias() { return prefs.getBoolean("aa", false); }
     void antialias(boolean v) { prefs.edit().putBoolean("aa", v).apply(); }
+
+    /** 清晰优先：不让模型放大到超过 1 模型像素 = 1 屏幕像素。 */
+    boolean nativePixels() { return prefs.getBoolean("native", true); }
+    void nativePixels(boolean v) { prefs.edit().putBoolean("native", v).apply(); }
 
     /** 内联加载：把贴图塞进 json 变 data URI，绕开一切按路径取图的问题。 */
     boolean inline() { return prefs.getBoolean("inline", true); }

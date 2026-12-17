@@ -180,8 +180,12 @@ public class Player extends FrameLayout {
     }
 
     private String params() {
-        String res = String.format(Locale.US, "%.2f", store.resolution());
-        return "&res=" + res + "&aa=" + (store.antialias() ? "1" : "0");
+        float res = store.resolution();
+        if (res <= 0) res = getContext().getResources().getDisplayMetrics().density;
+        if (res <= 0) res = 1f;
+        String r = String.format(Locale.US, "%.2f", res);
+        return "&res=" + r + "&aa=" + (store.antialias() ? "1" : "0")
+                + "&native=" + (store.nativePixels() ? "1" : "0");
     }
 
     void release() {
