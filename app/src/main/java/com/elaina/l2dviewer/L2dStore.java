@@ -52,8 +52,8 @@ public class L2dStore {
     void activeId(String v) { prefs.edit().putString("active", v).apply(); }
 
     /** 贴图长边上限，0 = 原样不缩。 */
-    int maxTex() { return prefs.getInt("maxTex", 0); }
-    void maxTex(int v) { prefs.edit().putInt("maxTex", v).apply(); }
+    int maxTex() { return prefs.getInt("maxTexV2", 0); }
+    void maxTex(int v) { prefs.edit().putInt("maxTexV2", v).apply(); }
 
     /** 0 = 跟随屏幕（设备像素比），其余就是倍数。 */
     float resolution() { return prefs.getFloat("resV2", 0f); }

@@ -25,6 +25,7 @@
   var AA = query.get('aa') === '1';
   // native=1：一个模型像素就占一个屏幕物理像素，不做多余的放大（最清晰）
   var NATIVE = query.get('native') === '1';
+  var CAP = parseInt(query.get('cap') || '0', 10) || 0;
   if (!modelUrl) { fail('缺少模型路径'); return; }
 
   var app = null, world = null, view = { k: 1, x: 0, y: 0 }, zoomTip = null, zoomTimer = 0;
@@ -185,7 +186,7 @@
                 + (Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
         console.log('L2DSTAT 贴图 ' + good + '/' + tot + ' 有效' + (size ? ' · ' + size : '')
                 + ' · ' + gl + ' · 画布 ' + bb + ' / 屏幕 ' + scr + ' / dpr ' + (window.devicePixelRatio || 1).toFixed(2)
-                + ' / res ' + RES.toFixed(2));
+                + ' / res ' + RES.toFixed(2) + ' / 贴图上限 ' + (CAP ? CAP : '原始'));
         if (good < tot) console.log('L2DWARN 贴图没加载成功 ' + (tot - good) + '/' + tot + '，模型会变成黑影');
       } catch (_) {}
       installView();

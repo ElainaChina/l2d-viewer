@@ -183,8 +183,10 @@ public class Player extends FrameLayout {
         // 0 = 跟随屏幕，具体数值由网页按 devicePixelRatio 决定
         float res = Math.max(0f, store.resolution());
         String r = String.format(Locale.US, "%.2f", res);
+        int cap = store.maxTex();
         return "&res=" + r + "&aa=" + (store.antialias() ? "1" : "0")
-                + "&native=" + (store.nativePixels() ? "1" : "0");
+                + "&native=" + (store.nativePixels() ? "1" : "0")
+                + "&cap=" + (cap <= 0 ? 0 : cap);
     }
 
     void resetView() {
