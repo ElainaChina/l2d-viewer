@@ -191,11 +191,11 @@ public class MainActivity extends Activity implements Player.Listener {
 
     private void cycleResolution() {
         float r = store.resolution();
-        // 顺序：跟随屏幕 → 2x → 1.5x → 1x
-        float next = r <= 0 ? 2f : (r == 2f ? 1.5f : (r == 1.5f ? 1f : 0f));
+        // 顺序：跟随屏幕 → 4x → 3x → 2x → 1.5x → 1x
+        float next = r <= 0 ? 4f : (r == 4f ? 3f : (r == 3f ? 2f : (r == 2f ? 1.5f : (r == 1.5f ? 1f : 0f))));
         store.resolution(next);
         toast(next <= 0
-                ? "渲染分辨率 跟随屏幕（" + fmt(getResources().getDisplayMetrics().density) + "x）"
+                ? "渲染分辨率 跟随屏幕"
                 : "渲染分辨率 " + next + "x");
         player.reload();
     }

@@ -56,8 +56,8 @@ public class L2dStore {
     void maxTex(int v) { prefs.edit().putInt("maxTex", v).apply(); }
 
     /** 0 = 跟随屏幕（设备像素比），其余就是倍数。 */
-    float resolution() { return prefs.getFloat("res", 0f); }
-    void resolution(float v) { prefs.edit().putFloat("res", v).apply(); }
+    float resolution() { return prefs.getFloat("resV2", 0f); }
+    void resolution(float v) { prefs.edit().putFloat("resV2", v).apply(); }
 
     boolean antialias() { return prefs.getBoolean("aa", false); }
     void antialias(boolean v) { prefs.edit().putBoolean("aa", v).apply(); }

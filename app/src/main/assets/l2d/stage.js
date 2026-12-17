@@ -19,7 +19,9 @@
   var query = new URLSearchParams(location.search);
   var modelUrl = query.get('m');
   // 显示器用的两个旋钮：渲染分辨率、抗锯齿。桌宠里固定 2 / 关。
-  var RES = parseFloat(query.get('res') || '2'); if (!(RES > 0)) RES = 2;
+  // res<=0 表示跟随屏幕：一定用网页自己的 devicePixelRatio，别用安卓的 density（两者会差很大）
+  var RES = parseFloat(query.get('res') || '0');
+  if (!(RES > 0)) RES = window.devicePixelRatio || 1;
   var AA = query.get('aa') === '1';
   // native=1：一个模型像素就占一个屏幕物理像素，不做多余的放大（最清晰）
   var NATIVE = query.get('native') === '1';
@@ -182,7 +184,8 @@
         var scr = (Math.round(window.innerWidth * (window.devicePixelRatio || 1))) + 'x'
                 + (Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
         console.log('L2DSTAT 贴图 ' + good + '/' + tot + ' 有效' + (size ? ' · ' + size : '')
-                + ' · ' + gl + ' · 画布 ' + bb + ' / 屏幕 ' + scr + ' / dpr ' + (window.devicePixelRatio || 1).toFixed(2));
+                + ' · ' + gl + ' · 画布 ' + bb + ' / 屏幕 ' + scr + ' / dpr ' + (window.devicePixelRatio || 1).toFixed(2)
+                + ' / res ' + RES.toFixed(2));
         if (good < tot) console.log('L2DWARN 贴图没加载成功 ' + (tot - good) + '/' + tot + '，模型会变成黑影');
       } catch (_) {}
       installView();

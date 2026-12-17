@@ -180,9 +180,8 @@ public class Player extends FrameLayout {
     }
 
     private String params() {
-        float res = store.resolution();
-        if (res <= 0) res = getContext().getResources().getDisplayMetrics().density;
-        if (res <= 0) res = 1f;
+        // 0 = 跟随屏幕，具体数值由网页按 devicePixelRatio 决定
+        float res = Math.max(0f, store.resolution());
         String r = String.format(Locale.US, "%.2f", res);
         return "&res=" + r + "&aa=" + (store.antialias() ? "1" : "0")
                 + "&native=" + (store.nativePixels() ? "1" : "0");
