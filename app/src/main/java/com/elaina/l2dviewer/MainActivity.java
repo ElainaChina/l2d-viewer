@@ -97,6 +97,7 @@ public class MainActivity extends Activity implements Player.Listener {
         row.addView(button("分辨率", v -> cycleResolution()));
         row.addView(button("抗锯齿", v -> toggleAA()));
         row.addView(button("贴图", v -> cycleTex()));
+        row.addView(button("内联", v -> toggleInline()));
 
         hs.addView(row);
         wrap.addView(hs);
@@ -199,6 +200,14 @@ public class MainActivity extends Activity implements Player.Listener {
         store.antialias(next);
         toast("抗锯齿 " + (next ? "开" : "关"));
         player.reload();
+    }
+
+    private void toggleInline() {
+        boolean next = !store.inline();
+        store.inline(next);
+        toast(next ? "内联加载（贴图塞进 json）" : "直连加载（按路径取图）");
+        L2dStore.Model m = store.active();
+        if (m != null) player.load(m);
     }
 
     private void cycleTex() {

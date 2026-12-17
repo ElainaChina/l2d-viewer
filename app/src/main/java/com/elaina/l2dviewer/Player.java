@@ -141,6 +141,7 @@ public class Player extends FrameLayout {
         error.setVisibility(GONE);
         cache.clear();
         fellBack = false;
+        final boolean inline = store.inline();
         String rel;
         try {
             rel = m.entry.getAbsolutePath().substring(m.dir.getAbsolutePath().length());
@@ -149,16 +150,33 @@ public class Player extends FrameLayout {
         }
         if (rel.startsWith("/")) rel = rel.substring(1);
         modelUrl = "http://" + HOST + "/m/" + m.id + "/" + rel;
-        pageUrl = "http://" + HOST + "/app/l2d/index.html?m=" + Uri.encode(modelUrl) + params();
-        web.loadUrl(pageUrl);
+        if (!inline) {
+            openPage(modelUrl);
+            return;
+        }
+        final L2dStore.Model model = m;
+        final String direct = modelUrl;
+        pageUrl = "pending";
+        if (listener != null) listener.onStat("内联贴图中…");
+        new Thread(() -> {
+            File inlined = Inliner.get(model, store.maxTex());
+            String url = inlined == null
+                    ? direct
+                    : "http://" + HOST + "/m/" + model.id + "/" + inlined.getName();
+            post(() -> openPage(url));
+        }).start();
+    }
+
+    private void openPage(String url) {
+        web.loadUrl("http://" + HOST + "/app/l2d/index.html?m=" + Uri.encode(url) + params());
     }
 
     void reload() {
         if (pageUrl.isEmpty()) return;
         error.setVisibility(GONE);
         cache.clear();
-        web.loadUrl("about:blank");
-        web.loadUrl(pageUrl);
+        L2dStore.Model m = store.active();
+        if (m != null) load(m);
     }
 
     private String params() {

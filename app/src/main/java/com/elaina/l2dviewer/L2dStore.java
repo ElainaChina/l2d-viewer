@@ -61,6 +61,10 @@ public class L2dStore {
     boolean antialias() { return prefs.getBoolean("aa", false); }
     void antialias(boolean v) { prefs.edit().putBoolean("aa", v).apply(); }
 
+    /** 内联加载：把贴图塞进 json 变 data URI，绕开一切按路径取图的问题。 */
+    boolean inline() { return prefs.getBoolean("inline", true); }
+    void inline(boolean v) { prefs.edit().putBoolean("inline", v).apply(); }
+
     /* ---------------------------------------------------------------- 列表 */
 
     List<Model> list() {
