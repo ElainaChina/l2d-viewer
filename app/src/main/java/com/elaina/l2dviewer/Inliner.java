@@ -31,6 +31,22 @@ final class Inliner {
 
     /** 生成（或复用）内联版 model3.json，返回文件；失败返回 null。 */
     static File get(L2dStore.Model m, int maxTex) {
+        File hit = build(m, maxTex);
+        if (hit != null) return hit;
+        // 原图内联失败（多半是内存不够），退到 2048 / 1024 再试，保证有图可看
+        int[] fallback = {2048, 1024};
+        for (int cap : fallback) {
+            if (maxTex != 0 && cap >= maxTex) continue;
+            File f = build(m, cap);
+            if (f != null) {
+                Log.w(TAG, "fallback to " + cap);
+                return f;
+            }
+        }
+        return null;
+    }
+
+    private static File build(L2dStore.Model m, int maxTex) {
         File out = new File(m.dir, ".inline-" + maxTex + ".json");
         if (out.isFile() && out.length() > 0 && out.lastModified() >= m.entry.lastModified()) return out;
         try {
