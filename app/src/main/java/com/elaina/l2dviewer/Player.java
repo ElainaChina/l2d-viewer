@@ -188,6 +188,13 @@ public class Player extends FrameLayout {
                 + "&native=" + (store.nativePixels() ? "1" : "0");
     }
 
+    void resetView() {
+        try {
+            web.evaluateJavascript("window.pet&&window.pet.reset&&window.pet.reset()", null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     void release() {
         try {
             web.stopLoading();

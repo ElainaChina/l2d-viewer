@@ -99,6 +99,7 @@ public class MainActivity extends Activity implements Player.Listener {
         row.addView(button("贴图", v -> cycleTex()));
         row.addView(button("内联", v -> toggleInline()));
         row.addView(button("清晰", v -> toggleNative()));
+        row.addView(button("复位", v -> player.resetView()));
 
         hs.addView(row);
         wrap.addView(hs);

@@ -25,10 +25,99 @@
   var NATIVE = query.get('native') === '1';
   if (!modelUrl) { fail('缺少模型路径'); return; }
 
-  var app = null, model = null, t = 0, blinkWait = 2.0, blinkT = -1, sleeping = false, happyT = -1, busy = false;
+  var app = null, world = null, view = { k: 1, x: 0, y: 0 }, zoomTip = null, zoomTimer = 0;
+  var model = null, t = 0, blinkWait = 2.0, blinkT = -1, sleeping = false, happyT = -1, busy = false;
 
   function core() { return model && model.internalModel && model.internalModel.coreModel; }
   function set(id, v) { try { core().setParameterValueById(id, v); } catch (_) {} }
+
+  function applyView() {
+    if (!world) return;
+    world.scale.set(view.k);
+    world.position.set(view.x, view.y);
+    if (zoomTip) {
+      zoomTip.textContent = view.k.toFixed(2) + 'x';
+      zoomTip.style.opacity = '1';
+      clearTimeout(zoomTimer);
+      zoomTimer = setTimeout(function () { zoomTip.style.opacity = '0'; }, 1100);
+    }
+  }
+
+  function resetView() { view.k = 1; view.x = 0; view.y = 0; applyView(); }
+
+  function zoomAt(cx, cy, k2) {
+    var k1 = view.k;
+    k2 = Math.max(0.2, Math.min(8, k2));
+    if (k2 === k1) return;
+    // 让 (cx,cy) 这个点在屏幕上不动
+    view.x = cx - (cx - view.x) * (k2 / k1);
+    view.y = cy - (cy - view.y) * (k2 / k1);
+    view.k = k2;
+    applyView();
+  }
+
+  function installView() {
+    var el = app.view;
+    el.style.touchAction = 'none';
+    var pts = {}, lastMid = null, lastDist = 0, lastTap = 0;
+
+    function mid(list) {
+      var x = 0, y = 0;
+      for (var i = 0; i < list.length; i++) { x += list[i].x; y += list[i].y; }
+      return { x: x / list.length, y: y / list.length };
+    }
+    function dist(list) {
+      var dx = list[0].x - list[1].x, dy = list[0].y - list[1].y;
+      return Math.sqrt(dx * dx + dy * dy) || 1;
+    }
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+
+    el.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      var l = list();
+      if (l.length === 2) { lastDist = dist(l); lastMid = mid(l); }
+      if (l.length === 1) {
+        var now = Date.now();
+        if (now - lastTap < 300) { resetView(); lastTap = 0; } else { lastTap = now; }
+      }
+    });
+
+    el.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId];
+      if (!p) return;
+      p.x = e.clientX; p.y = e.clientY;
+      var l = list();
+      if (l.length === 1) {
+        // 单指拖动 = 平移
+        view.x += (e.movementX || 0);
+        view.y += (e.movementY || 0);
+        applyView();
+      } else if (l.length >= 2) {
+        var d = dist(l), m = mid(l);
+        if (lastDist > 0) {
+          view.x += m.x - lastMid.x;
+          view.y += m.y - lastMid.y;
+          applyView();
+          zoomAt(m.x, m.y, view.k * (d / lastDist));
+        }
+        lastDist = d; lastMid = m;
+      }
+    });
+
+    function up(e) {
+      delete pts[e.pointerId];
+      var l = list();
+      lastDist = l.length >= 2 ? dist(l) : 0;
+      lastMid = l.length ? mid(l) : null;
+    }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+    }, { passive: false });
+  }
 
   function fit() {
     if (!model || !app) return;
@@ -70,23 +159,37 @@
 
     PIXI.live2d.Live2DModel.from(modelUrl, { autoInteract: false }).then(function (m) {
       model = m;
-      app.stage.addChild(model);
+      world = new PIXI.Container();
+      app.stage.addChild(world);
+      world.addChild(model);
       fit();
       // 贴图是黑块的最大嫌疑：模型能画说明网格没问题，颜色全靠这几张图
       try {
-        var good = 0, tot = 0, size = '';
+        var good = 0, tot = 0, sizes = [];
         (model.textures || []).forEach(function (tx) {
           tot++;
           if (tx && tx.valid) {
             good++;
-            if (!size && tx.baseTexture) size = (tx.baseTexture.realWidth || 0) + 'x' + (tx.baseTexture.realHeight || 0);
+            if (tx.baseTexture) sizes.push((tx.baseTexture.realWidth || 0) + 'x' + (tx.baseTexture.realHeight || 0));
           }
         });
+        var size = sizes.join(' ');
         var gl = 'WebGL?';
         try { gl = (app.renderer.context.webGLVersion === 2) ? 'WebGL2' : 'WebGL1'; } catch (_) {}
-        console.log('L2DSTAT 贴图 ' + good + '/' + tot + ' 有效' + (size ? ' · ' + size : '') + ' · ' + gl);
+        // 关键自检：画布后备像素 vs 屏幕物理像素。前者明显小 → 画面被浏览器放大，怎么调都糊
+        var cv = app.view, bb = cv.width + 'x' + cv.height;
+        var css = Math.round(cv.clientWidth) + 'x' + Math.round(cv.clientHeight);
+        var scr = (Math.round(window.innerWidth * (window.devicePixelRatio || 1))) + 'x'
+                + (Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
+        console.log('L2DSTAT 贴图 ' + good + '/' + tot + ' 有效' + (size ? ' · ' + size : '')
+                + ' · ' + gl + ' · 画布 ' + bb + ' / 屏幕 ' + scr + ' / dpr ' + (window.devicePixelRatio || 1).toFixed(2));
         if (good < tot) console.log('L2DWARN 贴图没加载成功 ' + (tot - good) + '/' + tot + '，模型会变成黑影');
       } catch (_) {}
+      installView();
+      zoomTip = document.createElement('div');
+      zoomTip.style.cssText = 'position:fixed;right:10px;bottom:16px;color:#fff;background:rgba(0,0,0,.55);'
+        + 'font:12px/1.4 sans-serif;padding:3px 8px;border-radius:9px;opacity:0;transition:opacity .25s;pointer-events:none;';
+      document.body.appendChild(zoomTip);
       window.addEventListener('resize', function () { try { app.renderer.resize(window.innerWidth, window.innerHeight); } catch (_) {} fit(); });
       document.title = 'OK';
       app.ticker.add(tick);
@@ -150,6 +253,7 @@
     },
     // 小艾在忙着生成：头低一点，晃得小一点
     busy: function (b) { busy = !!b; },
+    reset: function () { resetView(); },
     // 只换状态（留给以后接表情）
     state: function (s) { sleeping = (s === 'sleep'); },
   };
